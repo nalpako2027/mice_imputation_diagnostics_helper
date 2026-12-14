@@ -2,7 +2,7 @@
 ![Last Commit](https://img.shields.io/github/last-commit/nalpako2027/mice_imputation_diagnostics_helper?style=for-the-badge)
 ![Python](https://img.shields.io/badge/python-%233670A0.svg?style=for-the-badge&logo=python&logoColor=ffdd54)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/orhan-kaplan-phd-5a4a84212/)
-![Version](https://img.shields.io/badge/Version-1.0.0-orange) 
+![Version](https://img.shields.io/badge/Version-1.1.0-orange) 
 
 # 📊🔍 A Diagnostics Package for Multiple Imputation by Chained Equations (using PMM)
 
@@ -70,7 +70,7 @@ The package treats missing data under a Missing at Random (MAR) assumption and f
 4. **Independent parallel chains.** Each of the `m_datasets` imputations is generated from its own independent RNG stream (`numpy`'s `SeedSequence.spawn`), as Rubin's Rules require.
 5. **Pooling diagnostics.** Rubin's Rules give the pooled estimate, within-imputation variance, between-imputation variance and total variance, from which the package reports RVI, FMI and RE, plus Von Hippel's (2020) recommended *M* for each imputed variable.
 6. **Convergence and plausibility checks.** Trace plots of the mean (and standard deviation) of each imputed variable across burn-in cycles and chains, plus observed-versus-imputed KDE overlays.
-7. **Survey-weighted margins.** Population-weighted means before and after imputation, using a user-specified design-weight column.
+7. **Survey-weighted margins.** Means before and after imputation, weighted by a user-specified design-weight column if one is given, and unweighted otherwise.
 
 > **🖼️ Figure 1:** The structural workflow of the MICE imputation engine (`mice_and_diagnostics()`).
 >
@@ -213,6 +213,15 @@ These are the guidelines used in this project; adjust them to your study.
 - **Population-level estimates are stable.** Weighted means move by at most 1.3%, though every shift is downward, which suggests that students with missing values tend to score slightly lower.
 
 
+## 🔄 Changelog
+
+**v1.1.0**
+- Trace plots now track the mean **and** SD of the imputed values only (previously the mean of the whole column, which is insensitive to non-convergence when few values are missing). The imputed datasets themselves are unchanged.
+- `weight_var` is now optional (default `None`); without a weight, unweighted before/after margins are reported.
+- Fixed the recommended-*M* calculation when FMI is exactly 0 or 1.
+- Added a check that `m_datasets` is at least 2.
+
+
 ## 7. ⚙️ Requirements
 
 Tested with the following versions:
@@ -248,7 +257,7 @@ See `requirements.txt` for the full dependency list. To run the notebook you als
 
 ### Function reference
 
-`mice_and_diagnostics(df, imputed_cols, auxiliary_cols, m_datasets=10, burnin=10, knn=5, seed=1234, weight_var='TOTWGT', plot_diagnostics=True, label="Dataset", predictor_map=None)`
+`mice_and_diagnostics(df, imputed_cols, auxiliary_cols, m_datasets=10, burnin=10, knn=5, seed=1234, weight_var=None, plot_diagnostics=True, label="Dataset", predictor_map=None)`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -259,7 +268,7 @@ See `requirements.txt` for the full dependency list. To run the notebook you als
 | `burnin` | `int` | `10` | Number of FCS cycles per chain. Each cycle updates every imputed variable once, conditional on the current state of the others |
 | `knn` | `int` | `5` | Number of nearest observed donors in the PMM pool. One donor is drawn at random from these |
 | `seed` | `int` | `1234` | Seed for the root `SeedSequence`, which is spawned into `m_datasets` independent RNG streams |
-| `weight_var` | `str` | `'TOTWGT'` | Design-weight column, used only for the before/after weighted margins, not in the imputation regressions |
+| `weight_var` | `None` | `None` | Design-weight column, used only for the before/after weighted margins, not in the imputation regressions |
 | `plot_diagnostics` | `bool` | `True` | If `True`, draws trace plots (one per imputed variable) and the observed-vs-imputed KDE grid (first chain only) |
 | `label` | `str` | `"Dataset"` | Label printed in the headers of the before/after weighted-margin output |
 | `predictor_map` | `dict[str, list[str]]` | `None` | Optional per-variable predictor lists. Variables not listed use all other imputed and auxiliary columns |
@@ -267,7 +276,7 @@ See `requirements.txt` for the full dependency list. To run the notebook you als
 | Returns | Description |
 |---|---|
 | `imputed_list` | List of `m_datasets` completed DataFrames, indexed like `df`. Each contains only the imputed and auxiliary columns, stored as floats. Other columns (IDs, weights, plausible values, replicate weights) must be reattached by index |
-| `trace_df` | Long-format DataFrame with columns `Chain`, `Iteration`, `Variable` and `Mean`: the mean of the variable (observed and imputed values together) after each update |
+| `trace_df` | Long-format DataFrame with columns Chain, Iteration, Variable, Mean and SD: the mean and standard deviation of the imputed values only after each update|
 | `diagnostic_table` | DataFrame indexed by imputed variable, with columns `RVI`, `FMI`, `Rel Efficiency`, `Current M` and `Recommended M` (floored at 5) |
 
 > [!NOTE]
@@ -320,7 +329,7 @@ mice_imputation_diagnostics_helper/
 *   Stavseth, M. R., Clausen, T., & Røislien, J. (2019). How handling missing data may impact conclusions: A comparison of six different imputation methods for categorical questionnaire data. *SAGE Open Medicine, 7*, 2050312118822912. https://doi.org/10.1177/2050312118822912
 *   van Buuren, S. (2018). *Flexible imputation of missing data* (2nd ed.). CRC Press.
 *   van Buuren, S., & Groothuis-Oudshoorn, K. (2011). mice: Multivariate imputation by chained equations in R. *Journal of Statistical Software, 45*, 3. https://doi.org/10.18637/jss.v045.i03
-*   Von Hippel, P. T. (2020). How many imputations do you need? A two-stage calculation using a fractional missing information index. *Sociological Methods & Research*, *49*(3), 699–718. 
+*   Von Hippel, P. T. (2020). How many imputations do you need? A two-stage calculation using a quadratic rule. *Sociological Methods & Research*, *49*(3), 699–718. 
 
 
 ## 12. License
